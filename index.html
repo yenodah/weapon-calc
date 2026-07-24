@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Gertrud &amp; Telamon Weapon Cost Calculator</title>
+<title>Guild Wars – Gertrud &amp; Telamon Weapon Cost Calculator</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/png" href="guildwars_helmet.png" />
 <style>
   :root {
     --surface-0: #e6e6e2;
@@ -33,6 +34,9 @@
   }
   .wrap { max-width: 900px; margin: 0 auto; }
   h1 { font-size: 30px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .brand { margin-bottom: 10px; }
+  .brand-logo { height: 52px; width: auto; display: block; margin-bottom: 10px; }
+  .brand h1 { margin: 0; }
   .sub { font-size: 13px; color: var(--text-secondary); margin: 0 0 1.25rem; }
 
   /* "What is this?" hover info */
@@ -147,7 +151,10 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Gertrud &amp; Telamon Weapon Cost Calculator</h1>
+  <div class="brand">
+    <img class="brand-logo" src="guildwars_logo.png" alt="Guild Wars" />
+    <h1>Gertrud &amp; Telamon Weapon Cost Calculator</h1>
+  </div>
 
   <div class="info-wrap">
     <span class="info-btn" tabindex="0">ⓘ What is this?</span>
@@ -211,7 +218,7 @@
   </div>
 
   <div class="credits">
-    <p class="made">Created by Zoe Jo &amp; Yen Odah</p>
+    <p class="made">Created by Zoe Jo &amp; Yen Odah, with the help of Claude</p>
     <p class="contact">Questions or Feedback? Whisper <b>Yen Odah</b> in-game<span class="copy-ign" id="ignCopy" onclick="copyIGN()" title="Copy whisper command (/w Yen Odah)">copy /w</span>, or message <a href="https://www.reddit.com/user/yen_odah" target="_blank" rel="noopener noreferrer">u/yen_odah</a> on Reddit.</p>
   </div>
 
