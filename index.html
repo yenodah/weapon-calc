@@ -200,7 +200,11 @@
     <p class="contact">Questions or Feedback? Whisper <b>Yen Odah</b> in-game<span class="copy-ign" id="ignCopy" onclick="copyIGN()" title="Copy whisper command (/w Yen Odah)">copy /w</span>, or message <a href="https://www.reddit.com/user/yen_odah" target="_blank" rel="noopener noreferrer">u/yen_odah</a> on Reddit.</p>
   </div>
 
-  <footer>Weapon data: wiki.guildwars.com/wiki/Gertrud &amp; /wiki/Telamon (identical stock) &nbsp;·&nbsp; Material prices: Kamadan Trade Chat (kamadan.gwtoolbox.com), material-trader buy price. Base cost is the crafting fee in platinum.</footer>
+  <footer>
+    Weapon data from the <a href="https://wiki.guildwars.com/wiki/Gertrud" target="_blank" rel="noopener noreferrer">Guild Wars Wiki</a> (Gertrud &amp; Telamon — identical stock). Material prices from <a href="https://kamadan.gwtoolbox.com/" target="_blank" rel="noopener noreferrer">Kamadan Trade Chat</a> (material-trader buy price). Item &amp; profession icons from the Guild Wars Wiki (wiki.guildwars.com). Base cost is the crafting fee in platinum.
+    <br><br>
+    Guild Wars, its imagery, icons, and data are &copy; ArenaNet / NCSoft. This is an unofficial, fan-made tool and is not affiliated with or endorsed by ArenaNet or NCSoft.
+  </footer>
 </div>
 
 <script>
@@ -526,7 +530,7 @@ function applyQuotes(data) {
     if (q && typeof q.p === 'number') { PRICES[name] = q.p / meta.per; updated++; }
   });
   recalc();
-  setStatus(`Material prices: <b>live</b> material trader buy price, fetched ${fmtStamp(new Date())}`, true);
+  setStatus(`Material prices: material trader buy price, fetched ${fmtStamp(new Date())}`, true);
 }
 
 let refreshing = false;
