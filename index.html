@@ -34,9 +34,8 @@
   }
   .wrap { max-width: 900px; margin: 0 auto; }
   h1 { font-size: 30px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
-  .brand { margin-bottom: 10px; }
-  .brand-logo { height: 52px; width: auto; display: block; margin-bottom: 10px; }
-  .brand h1 { margin: 0; }
+  .page-logo { text-align: center; margin: 2.25rem 0 0.5rem; }
+  .page-logo img { height: 46px; width: auto; opacity: 0.92; }
   .sub { font-size: 13px; color: var(--text-secondary); margin: 0 0 1.25rem; }
 
   /* "What is this?" hover info */
@@ -129,6 +128,17 @@
   img.prof { height: 1.15em; width: auto; vertical-align: -0.2em; margin-left: 4px; }
   img.mat-ic { height: 1.15em; width: auto; vertical-align: -0.2em; margin-right: 4px; }
   td.req { white-space: nowrap; }
+  td.item-cell { cursor: help; }
+  td.item-cell .item-name { border-bottom: 1px dotted var(--text-secondary); }
+  #itemTip {
+    position: fixed; display: none; z-index: 50; max-width: 320px;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; font-size: 12.5px; line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18); pointer-events: none;
+  }
+  #itemTip .tip-title { font-weight: 700; margin-bottom: 4px; color: var(--text-primary); }
+  #itemTip .tip-line { color: var(--text-secondary); }
   footer { margin-top: 2rem; font-size: 12px; color: var(--text-secondary); }
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
@@ -151,10 +161,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="brand">
-    <img class="brand-logo" src="guildwars_logo.png" alt="Guild Wars" />
-    <h1>Gertrud &amp; Telamon Weapon Cost Calculator</h1>
-  </div>
+  <h1>Gertrud &amp; Telamon Weapon Cost Calculator</h1>
 
   <div class="info-wrap">
     <span class="info-btn" tabindex="0">ⓘ What is this?</span>
@@ -227,7 +234,11 @@
     <br><br>
     Guild Wars, its imagery, icons, and data are &copy; ArenaNet / NCSoft. This is an unofficial, fan-made tool and is not affiliated with or endorsed by ArenaNet or NCSoft.
   </footer>
+
+  <div class="page-logo"><img src="guildwars_logo.png" alt="Guild Wars" /></div>
 </div>
+
+<div id="itemTip"></div>
 
 <script>
 // Platinum icon (inlined so the file is self-contained)
@@ -269,6 +280,52 @@ function matIcon(name) {
   const src = MAT_ICONS[name];
   return src ? `<img class="mat-ic" src="${src}" alt="" title="${name}">` : '';
 }
+
+// Per-item stats & mods (from the Guild Wars Wiki), shown on hover over an item name.
+const ITEM_STATS = {
+  "Cleaver": ["Slashing Dmg: 6-28", "Damage +15%", "Energy -5"],
+  "Katana": ["Slashing Dmg: 15-22", "Damage +15%", "Energy -5"],
+  "Bludgeoner": ["Blunt Dmg: 19-35", "Damage +15%", "Energy -5"],
+  "Bronze Shield (Strength)": ["Armor: 16", "Received physical damage -5 (Chance: 20%)", "Health +30"],
+  "Bronze Shield (Tactics)": ["Armor: 16", "Received physical damage -5 (Chance: 20%)", "Health +30"],
+  "Longbow": ["Piercing Dmg: 15-28", "Damage +15%", "Energy -5"],
+  "Shortbow": ["Piercing Dmg: 15-28", "Damage +15%", "Energy -5"],
+  "Divine Symbol": ["Energy +12", "Halves casting time of Divine Favor spells (Chance: 20%)", "Halves skill recharge of Divine Favor spells (Chance: 20%)"],
+  "Hallowed Idol": ["Energy +12", "Halves casting time of Smiting Prayers spells (Chance: 20%)", "Halves skill recharge of Smiting Prayers spells (Chance: 20%)"],
+  "Holy Rod": ["Fire Dmg: 11-22", "Halves casting time of Divine Favor spells (Chance: 20%)", "Halves skill recharge of Divine Favor spells (Chance: 20%)"],
+  "Healing Ankh": ["Energy +12", "Halves casting time of Healing Prayers spells (Chance: 20%)", "Halves skill recharge of Healing Prayers spells (Chance: 20%)"],
+  "Healing Rod": ["Fire Dmg: 11-22", "Halves casting time of Healing Prayers spells (Chance: 20%)", "Halves skill recharge of Healing Prayers spells (Chance: 20%)"],
+  "Protective Icon": ["Energy +12", "Halves casting time of Protection Prayers spells (Chance: 20%)", "Halves skill recharge of Protection Prayers spells (Chance: 20%)"],
+  "Protective Rod": ["Fire Dmg: 11-22", "Halves casting time of Protection Prayers spells (Chance: 20%)", "Halves skill recharge of Protection Prayers spells (Chance: 20%)"],
+  "Smiting Rod": ["Holy Dmg: 11-22", "Halves casting time of Smiting Prayers spells (Chance: 20%)", "Halves skill recharge of Smiting Prayers spells (Chance: 20%)"],
+  "Gazing Scepter": ["Chaos Dmg: 11-22", "Halves casting time of Domination Magic spells (Chance: 20%)", "Halves skill recharge of Domination Magic spells (Chance: 20%)"],
+  "Hypnotic Scepter": ["Chaos Dmg: 11-22", "Halves casting time of Illusion Magic spells (Chance: 20%)", "Halves skill recharge of Illusion Magic spells (Chance: 20%)"],
+  "Inscribed Chakram": ["Energy +12", "Halves casting time of Domination Magic spells (Chance: 20%)", "Halves skill recharge of Domination Magic spells (Chance: 20%)"],
+  "Jeweled Chakram": ["Energy +12", "Halves casting time of Illusion Magic spells (Chance: 20%)", "Halves skill recharge of Illusion Magic spells (Chance: 20%)"],
+  "Jeweled Chalice": ["Energy +12", "Halves casting time of Inspiration Magic spells (Chance: 20%)", "Halves skill recharge of Inspiration Magic spells (Chance: 20%)"],
+  "Bleached Skull": ["Energy +12", "Halves casting time of Death Magic spells (Chance: 20%)", "Halves skill recharge of Death Magic spells (Chance: 20%)"],
+  "Bone Idol": ["Energy +12", "Halves casting time of Curses spells (Chance: 20%)", "Halves skill recharge of Curses spells (Chance: 20%)"],
+  "Bone Spiral Rod": ["Cold Dmg: 11-22", "Halves casting time of Death Magic spells (Chance: 20%)", "Halves skill recharge of Death Magic spells (Chance: 20%)"],
+  "Idol": ["Energy +12", "Halves casting time of Blood Magic spells (Chance: 20%)", "Halves skill recharge of Blood Magic spells (Chance: 20%)"],
+  "Pronged Rod": ["Dark Dmg: 11-22", "Halves casting time of Blood Magic spells (Chance: 20%)", "Halves skill recharge of Blood Magic spells (Chance: 20%)"],
+  "Wailing Wand": ["Cold Dmg: 11-22", "Halves casting time of Curses spells (Chance: 20%)", "Halves skill recharge of Curses spells (Chance: 20%)"],
+  "Air Wand": ["Lightning Dmg: 11-22", "Halves casting time of Air Magic spells (Chance: 20%)", "Halves skill recharge of Air Magic spells (Chance: 20%)"],
+  "Earth Scroll": ["Energy +12", "Halves casting time of Earth Magic spells (Chance: 20%)", "Halves skill recharge of Earth Magic spells (Chance: 20%)"],
+  "Earth Wand": ["Earth Dmg: 11-22", "Halves casting time of Earth Magic spells (Chance: 20%)", "Halves skill recharge of Earth Magic spells (Chance: 20%)"],
+  "Fire Wand": ["Fire Dmg: 11-22", "Halves casting time of Fire Magic spells (Chance: 20%)", "Halves skill recharge of Fire Magic spells (Chance: 20%)"],
+  "Flame Artifact": ["Energy +12", "Halves casting time of Fire Magic spells (Chance: 20%)", "Halves skill recharge of Fire Magic spells (Chance: 20%)"],
+  "Frost Artifact": ["Energy +12", "Halves casting time of Water Magic spells (Chance: 20%)", "Halves skill recharge of Water Magic spells (Chance: 20%)"],
+  "Storm Artifact": ["Energy +12", "Halves casting time of Air Magic spells (Chance: 20%)", "Halves skill recharge of Air Magic spells (Chance: 20%)"],
+  "Water Wand": ["Cold Dmg: 11-22", "Halves casting time of Water Magic spells (Chance: 20%)", "Halves skill recharge of Water Magic spells (Chance: 20%)"],
+  "Sai": ["Piercing Dmg: 7-17", "Damage +15%", "Energy -5"],
+  "Ceremonial Cauldron": ["Energy +12", "Halves casting time of Spawning Power spells (Chance: 20%)", "Halves skill recharge of Spawning Power spells (Chance: 20%)"],
+  "Channeling Focus": ["Energy +12", "Halves casting time of Channeling Magic spells (Chance: 20%)", "Halves skill recharge of Channeling Magic spells (Chance: 20%)"],
+  "Communing Focus": ["Energy +12", "Halves casting time of Communing spells (Chance: 20%)", "Halves skill recharge of Communing spells (Chance: 20%)"],
+  "Restoration Focus": ["Energy +12", "Halves casting time of Restoration Magic spells (Chance: 20%)", "Halves skill recharge of Restoration Magic spells (Chance: 20%)"],
+  "Ritualist Cane": ["Lightning Dmg: 11-22", "Halves casting time of Channeling Magic spells (Chance: 20%)", "Halves skill recharge of Channeling Magic spells (Chance: 20%)"],
+  "Ritualist Scepter": ["Lightning Dmg: 11-22", "Halves casting time of Spawning Power spells (Chance: 20%)", "Halves skill recharge of Spawning Power spells (Chance: 20%)"],
+  "Ritualist Wand": ["Dark Dmg: 11-22", "Halves casting time of Communing spells (Chance: 20%)", "Halves skill recharge of Communing spells (Chance: 20%)"],
+};
 
 // cls, item, type, requirement, base cost (platinum), materials(each)
 const DATA = [
@@ -365,7 +422,7 @@ DATA.forEach((row, i) => {
   const reqNum = rq ? rq[1] : '';
   const reqAttr = rq ? rq[2] : req;
   tr.innerHTML = `
-    <td>${item}</td>
+    <td class="item-cell" data-item="${item}"><span class="item-name">${item}</span></td>
     <td class="type">${type}</td>
     <td class="req">${reqAttr} ${reqNum}${profIcon(cls)}</td>
     <td class="mats">${matStr}</td>
@@ -516,6 +573,40 @@ clearFilterBtn.addEventListener('click', clearFilter);
 clearFilterBtn.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clearFilter(); }
 });
+
+// ---- Item stat/mod tooltip ----
+const itemTip = document.getElementById('itemTip');
+function showTip(item, x, y) {
+  const lines = ITEM_STATS[item];
+  if (!lines) { hideTip(); return; }
+  itemTip.innerHTML = `<div class="tip-title">${item}</div>` +
+    lines.map(l => `<div class="tip-line">${l}</div>`).join('');
+  itemTip.style.display = 'block';
+  positionTip(x, y);
+}
+function positionTip(x, y) {
+  const pad = 14;
+  const r = itemTip.getBoundingClientRect();
+  let left = x + pad, top = y + pad;
+  if (left + r.width > window.innerWidth - 8) left = x - r.width - pad;
+  if (top + r.height > window.innerHeight - 8) top = y - r.height - pad;
+  itemTip.style.left = Math.max(4, left) + 'px';
+  itemTip.style.top = Math.max(4, top) + 'px';
+}
+function hideTip() { itemTip.style.display = 'none'; }
+
+tbody.addEventListener('mouseover', (e) => {
+  const cell = e.target.closest('td.item-cell');
+  if (cell) showTip(cell.dataset.item, e.clientX, e.clientY);
+});
+tbody.addEventListener('mousemove', (e) => {
+  if (itemTip.style.display === 'block') positionTip(e.clientX, e.clientY);
+});
+tbody.addEventListener('mouseout', (e) => {
+  const cell = e.target.closest('td.item-cell');
+  if (cell && !cell.contains(e.relatedTarget)) hideTip();
+});
+document.querySelector('.table-wrap').addEventListener('scroll', hideTip);
 
 document.getElementById('clearBtn').addEventListener('click', () => {
   document.querySelectorAll('#tbody input').forEach(i => i.value = 0);
