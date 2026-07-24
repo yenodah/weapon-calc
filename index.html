@@ -62,6 +62,16 @@
   .refresh { color: var(--accent); cursor: pointer; text-decoration: underline; }
   .refresh:hover { color: var(--text-primary); }
   .controls { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .search-wrap { position: relative; flex: 1; display: flex; }
+  .search-wrap input { flex: 1; padding-right: 30px; }
+  .clear-filter {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    display: none; cursor: pointer; user-select: none;
+    width: 20px; height: 20px; line-height: 18px; text-align: center;
+    border-radius: 50%; font-size: 15px; color: var(--text-secondary);
+  }
+  .clear-filter:hover { background: var(--surface-0); color: var(--text-primary); }
+  .search-wrap.has-text .clear-filter { display: block; }
   input[type="text"] {
     flex: 1; height: 36px; padding: 0 10px;
     border: 1px solid var(--border); border-radius: 6px;
@@ -116,6 +126,8 @@
   img.mat-ic { height: 1.15em; width: auto; vertical-align: -0.2em; margin-right: 4px; }
   td.req { white-space: nowrap; }
   footer { margin-top: 2rem; font-size: 12px; color: var(--text-secondary); }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
   #priceStatus { font-size: 12px; color: var(--text-secondary); margin: 0 0 12px; }
   .credits {
     margin-top: 1.5rem; padding: 1rem 1.1rem;
@@ -158,7 +170,10 @@
   <p id="priceStatus">Loading material prices…</p>
 
   <div class="controls">
-    <input type="text" id="filter" placeholder="Filter by item, attribute, or material..." />
+    <div class="search-wrap">
+      <input type="text" id="filter" placeholder="Filter by item, attribute, or material..." />
+      <span id="clearFilter" class="clear-filter" role="button" tabindex="0" aria-label="Clear search" title="Clear search">×</span>
+    </div>
     <button id="clearBtn">Clear all</button>
     <button id="themeBtn" type="button">Dark mode</button>
   </div>
@@ -473,11 +488,26 @@ tbody.addEventListener('input', () => {
   if (sortCol === 6) applySort();
 });
 
-document.getElementById('filter').addEventListener('input', (e) => {
-  const q = e.target.value.toLowerCase();
+const filterInput = document.getElementById('filter');
+const searchWrap = filterInput.closest('.search-wrap');
+function applyFilter() {
+  const q = filterInput.value.toLowerCase();
+  searchWrap.classList.toggle('has-text', q.length > 0);
   document.querySelectorAll('#tbody tr').forEach(tr => {
     tr.style.display = tr.dataset.search.includes(q) ? '' : 'none';
   });
+}
+filterInput.addEventListener('input', applyFilter);
+
+const clearFilterBtn = document.getElementById('clearFilter');
+function clearFilter() {
+  filterInput.value = '';
+  applyFilter();
+  filterInput.focus();
+}
+clearFilterBtn.addEventListener('click', clearFilter);
+clearFilterBtn.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clearFilter(); }
 });
 
 document.getElementById('clearBtn').addEventListener('click', () => {
