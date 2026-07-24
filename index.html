@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Gertrud &amp; Telamon Weapon Cost Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --surface-0: #e6e6e2;
+    --surface-1: #f4f4f1;
+    --surface-2: #f4f4f1;
+    --text-primary: #232526;
+    --text-secondary: #6a6d6f;
+    --border: #d2d2cc;
+    --accent: #2c8c86;
+  }
+  body.dark {
+    --surface-0: #1b1d1e;
+    --surface-1: #26292b;
+    --surface-2: #26292b;
+    --text-primary: #e7e7e3;
+    --text-secondary: #9aa0a2;
+    --border: #3a3e40;
+    --accent: #46b4ac;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 2rem 1rem;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 30px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: var(--text-secondary); margin: 0 0 1.25rem; }
+
+  /* "What is this?" hover info */
+  .info-wrap { position: relative; display: inline-block; margin: 0 0 1.1rem; }
+  .info-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 13px; color: var(--accent);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 12px; background: var(--surface-1); cursor: help;
+  }
+  .info-btn:hover { background: var(--surface-0); }
+  .info-box {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 5;
+    width: 420px; max-width: 88vw;
+    background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; font-size: 13px; line-height: 1.55;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity .12s ease, transform .12s ease, visibility .12s;
+  }
+  .info-wrap:hover .info-box, .info-btn:focus + .info-box { opacity: 1; visibility: visible; transform: translateY(0); }
+  .info-box h3 { margin: 0 0 6px; font-size: 13px; }
+  .info-box p { margin: 0 0 8px; color: var(--text-secondary); }
+  .info-box ul { margin: 0; padding-left: 18px; color: var(--text-secondary); }
+  .info-box li { margin: 3px 0; }
+  .refresh { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .refresh:hover { color: var(--text-primary); }
+  .controls { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  input[type="text"] {
+    flex: 1; height: 36px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; background: var(--surface-1); color: var(--text-primary);
+  }
+  button {
+    height: 36px; padding: 0 14px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface-1); color: var(--text-primary);
+    font-size: 13px; cursor: pointer;
+  }
+  button:hover { background: var(--surface-0); }
+  .table-wrap {
+    max-height: 440px; overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; background: var(--surface-1);
+    text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border);
+    font-weight: 600; z-index: 1;
+  }
+  thead th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+  thead th.sortable:hover { color: var(--accent); }
+  thead th .arrow { font-size: 10px; color: var(--accent); margin-left: 3px; }
+  tbody td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  .cls, .type, .req, .mats { color: var(--text-secondary); }
+  .gold { text-align: right; }
+  .qty { text-align: center; }
+  .qty input {
+    width: 56px; height: 30px; text-align: center;
+    border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+  }
+  .summary {
+    margin-top: 1.5rem;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;
+  }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+  .card p.label { font-size: 15px; font-weight: 700; color: var(--text-primary); margin: 0 0 8px; }
+  .card p.value { font-size: 24px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 5px; }
+  .card p.sub-value { font-size: 12px; color: var(--text-secondary); margin: 4px 0 0; }
+  .mats-total-grid { font-size: 13px; line-height: 1.9; }
+  .mats-total-grid .row { display: flex; align-items: center; gap: 8px; }
+  .mats-total-grid .name { color: var(--text-secondary); flex: 1; }
+  .mats-total-grid .num { font-weight: 600; min-width: 44px; text-align: right; }
+  .mats-total-grid .price { min-width: 70px; text-align: right; display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; white-space: nowrap; }
+  .mats-total-grid .attr { color: var(--text-secondary); font-size: 11px; }
+  img.plat { width: 14px; height: 14px; vertical-align: middle; }
+  .card p.value img.plat { width: 20px; height: 20px; }
+  img.prof { height: 1.15em; width: auto; vertical-align: -0.2em; margin-left: 4px; }
+  img.mat-ic { height: 1.15em; width: auto; vertical-align: -0.2em; margin-right: 4px; }
+  td.req { white-space: nowrap; }
+  footer { margin-top: 2rem; font-size: 12px; color: var(--text-secondary); }
+  #priceStatus { font-size: 12px; color: var(--text-secondary); margin: 0 0 12px; }
+  .credits {
+    margin-top: 1.5rem; padding: 1rem 1.1rem;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
+    font-size: 13px; color: var(--text-secondary); text-align: center;
+  }
+  .credits .made { margin: 0 0 6px; color: var(--text-primary); font-weight: 600; }
+  .credits .contact { margin: 0; }
+  .credits a { color: var(--accent); text-decoration: none; }
+  .credits a:hover { text-decoration: underline; }
+  .credits .copy-ign {
+    color: var(--accent); cursor: pointer; font-size: 11px;
+    border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; margin-left: 4px;
+  }
+  .credits .copy-ign:hover { background: var(--surface-0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gertrud &amp; Telamon Weapon Cost Calculator</h1>
+
+  <div class="info-wrap">
+    <span class="info-btn" tabindex="0">ⓘ What is this?</span>
+    <div class="info-box">
+      <h3>Gertrud &amp; Telamon Weapon Cost Calculator</h3>
+      <p><b>Gertrud</b> (Kurzick, in Vasburg Armory) and <b>Telamon</b> (Luxon, in Leviathan Pits) are two
+      weaponsmiths. They craft max-damage weapons with useful mods for a platinum fee plus crafting
+      materials. This tool works out exactly what a bulk order would cost you.</p>
+      <p><b>How to use it:</b></p>
+      <ul>
+        <li>Set a <b>quantity</b> for each weapon you want in the last column.</li>
+        <li>The cards below total the <b>materials</b> you'll need and the <b>cost</b> (crafting fee + materials).</li>
+        <li>Click any <b>column header</b> to sort (e.g. by Requirement); click again to reverse.</li>
+        <li>Use the <b>filter box</b> to search by attribute or item name.</li>
+        <li>Material prices are pulled live from Kamadan Trade Chat when you open the file — use the refresh link to re-fetch.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p id="priceStatus">Loading material prices…</p>
+
+  <div class="controls">
+    <input type="text" id="filter" placeholder="Filter by item, attribute, or material..." />
+    <button id="clearBtn">Clear all</button>
+    <button id="themeBtn" type="button">Dark mode</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" data-sort="1" style="width:20%">Item</th>
+          <th class="sortable" data-sort="2" style="width:12%">Type</th>
+          <th class="sortable" data-sort="3" style="width:22%">Requirement</th>
+          <th class="sortable" data-sort="4" style="width:26%">Materials (each)</th>
+          <th class="sortable gold" data-sort="5" style="width:9%">Base</th>
+          <th class="sortable qty" data-sort="6" style="width:11%">Qty</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="summary">
+    <div class="card">
+      <p class="label">Total cost</p>
+      <p class="value" id="totalCost">0</p>
+      <p class="sub-value" id="totalCostBreakdown"></p>
+    </div>
+    <div class="card">
+      <p class="label">Items in this order</p>
+      <div id="totalItems" class="mats-total-grid">None selected</div>
+    </div>
+    <div class="card">
+      <p class="label">Total materials</p>
+      <div id="totalMats" class="mats-total-grid">None selected</div>
+    </div>
+  </div>
+
+  <div class="credits">
+    <p class="made">Created by Zoe Jo &amp; Yen Odah</p>
+    <p class="contact">Questions or Feedback? Whisper <b>Yen Odah</b> in-game<span class="copy-ign" id="ignCopy" onclick="copyIGN()" title="Copy whisper command (/w Yen Odah)">copy /w</span>, or message <a href="https://www.reddit.com/user/yen_odah" target="_blank" rel="noopener noreferrer">u/yen_odah</a> on Reddit.</p>
+  </div>
+
+  <footer>Weapon data: wiki.guildwars.com/wiki/Gertrud &amp; /wiki/Telamon (identical stock) &nbsp;·&nbsp; Material prices: Kamadan Trade Chat (kamadan.gwtoolbox.com), material-trader buy price. Base cost is the crafting fee in platinum.</footer>
+</div>
+
+<script>
+// Platinum icon (inlined so the file is self-contained)
+const PLAT_ICON = 'data:image/png;base64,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';
+function platImg() { return '<img class="plat" src="' + PLAT_ICON + '" alt="platinum">'; }
+
+// Profession tango icons (inlined). Populated below.
+const PROF_ICONS = {
+  "Warrior": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAFCUlEQVR42tWWT2wUdRTHv+/9Zre7i1itlohgFEE0oBiTGtRowIsn5CBpARNDuGAMiTdPRrZLwpEjGBLioSHRbg2CkRi50EaIkDQgYAsFS4vyL7u03ba7szszv997HmaBNmlBGzHxl/wyyRy+n/m8+c2bB8xhaRasWTD+ixWDGADjoUKzWXDvPiQAg0Pb0HJoG1oARu8+JLL/AEwz3cznYZqb1xC6gbUrtytv3OxUCYDDwc265pWNm34AFOc7O9d98DX1AAwihXRuMN19BcJaoFjs0bY2uDkbdryDJSeyifarRz8NwtKA1m6f1aEftwUncg3t+fexZE6GqiAi6PFd3ifzH1+wItRMg0k2NifmPfVcpunFl55d9V7KzVsOf3RIJaogmWkkUxnEnxd/rtVKQxdtbWRYwkoxyX4wWSr0v/25fHkncxagMhHJ6X2v/vLalq/egK9AwyMAp2EdIfTHXeQXGBKR2CpsraRgI54xxqMQ7CqIauN47NEMeo/uPfn69stvqmaZKCd3GN5UYFdXFwEAeQ1FhEk7WS07+KOeiiOViAAxEAuxNYitAVBytTETBpMqtqriApWgZEFLjElkinFm/zSpacDW+lUkEA3GPFstEzMbgKAQQBxEIqgLIC6AugggAphJJSSJyrBRBWqrRiSSqZkzAoGuuLTOWYl8qK2oI65XXu8BJYSKwEUVhJN/IKoUIJEPVQd1gapdCDhrZzo004DdfYVY3wW+RBW4qAKaAlRx9atFMD6MYHwIEvmxJRGIPEAlbgpi/WmZMxvGy4WVcbE+xFbrJ6tuSAyJqqiODiDyCyAyIC8dQ1SgUBB7IDaQqDb+QEOgBwAQ1UpFF0xAbASIBYhB7MEFY6iNXYG4GthLxw+h8YlXIpAKwEmQCqJoojg1876GtuZfi6pjUElAbQCwB1seQVS5BYDAJhXD4gLH5VSBqoK9JKwNYf3ytQcaFldCAUa1JFcq4wVoeiHboAQXTEKiCsgkgGltU0GkgBIUceujRJqr/iSiEq4AjOJK0amMaU23rw8KEG6fxsD4yHWfnM/BxDUVWwWZJEAGRAxiE2+KN4hBZKCqmmyYz5OlEf/WRQwAVM+cxTCXg6haIqKbv24Z7ks+s6KFiIQ4YeJTyHF4vUEpxe+wfoZBbCSdmc8jk9f6PvoJN+tZMqshAHS3kwGAcmHgSIKV2MtoXDq+awKON9WNQXEMe2n1yFK5MHBkatb9gYAAjBv95Y5bV88FqcbFLC7UGHYPSuTFICKADMQFmmpczLeung9u9Jc7AK5nPQCYy0Hy+Q2m7QANFS9172nMGDapJqtSb2PAXVBcWgYkhJdqso0Zj4uXuve0HaChfH6DyeX+BhAAWlu7RLM7uP/gxBeXTnaebV64NEGcitSGMfTOh06AugAw6ejJhUsTl05+c/Zk58QOze7g1tYumSl7RiARtB05fHya/cFjF9YPn+q4vGDR8oRJNUUSllVVoCqQsKwm9US04OkXEsOnOi4PHruw/rPzXGlHDlP/gVOXme3P3NMD1azyy3u59FZw81tu+L1l0bKW5yXZjLBSUBWr6aZl1DjPmMvH9/f89l3/ug+/5+uaFX53hlLOYUqDd2Jnw67Bw5vs6JndOnpmtw4e3mRP7GzYFX9e/+IUl82CNZ6icGgrVp/bv6r33P5VvYe2YnV9UqDsQxgZSfMwd2zvWuVhZpv+/l+D8DQoQDpHq78AjNTQX1arER4AAAAASUVORK5CYII=",
+  "Ranger": "data:image/png;base64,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",
+  "Monk": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAElUlEQVR42s1WW2wUVRj+zpnZmXYvs91ul26hpdJSxAIRU61KDFssRF7whbRGrdwkDT7og5iUBMKwiBHig4kRRSLUS4ywW0NDlQS8dLkEGwJGwdIUorZltwsttFu23Utndn4fliYQhW4vJn6P5/yXOWf+7/sOw8TAPKoqVFVVAQACgQBOer0pAIT/AIwz9s/F9BrLuEimcYyBiMCU+nderCiZuYyD45euYOvgvq1fM4AoXWs6TkpMVVUOl8davafx+PGrvdQ/ShSKp6j58jWq3t14HC6PVVVVDhCbcrsan08AgIpte/d3DiWIiLQTndfoWEcP3Upoetv1KD2+be/+u2MnD1XlHACWrCnd/e1pjYj0HUdab5vXbF9vXrd97Rb/D5EBjfTtzQEdy9aU8js5Dyr5wE0PwA0A7sfmr3h28SNiz3BS8J+72Bj7Ymdj7LOdn39z7rePr/RFhKfL5wlFixasMO7kTLohkB7/2c6csny7go5QP4I3I6c8qip6VFUM3Yqc+SPcB5fdhoJcpezunPtBzORmBYEzgzFEY3EMxRO3T3nf1QGAXmqIxhJJMM7BiWX0/3gmQTeH4+FbwyPkUGxwW20zCcQIxGYoSqEzx45oLE4DsXh4GhoGUFPjE/7sun7hcncvm5PvRGmBs4qDEQejuQV5y0vdLlwNhll3T+/5mhqfAASmNqgcQG7lSmXjgSPhQSLafOj7CFDuBhbmv3noxGAoSbTh0yPh3MqXFT4VGQMA1G22OOt3NgCAq/7t9d91Bo2LN4Zo44Hmrk0Hj/51vneQfJe6jPxNuzYAgOu1XQ2o22x5kIoJ9yP7Zb+flr7wqveZxQu8pkVLnFbZNDs8EHl0ycMP8Sfmz80pKy7M6Y/G6KufzmqarvcVVz//XOXC8q1Wk4kFW1t+HKuRgZYS44yRQYXZ9Y0fhd5bt8oaHjFMosgxOhKDzAhnuvuMjptRLC9xc1mSwLLN0DQdZgHah80nol/Wv17IEYwbIAYwGocWjFYf9gn+2tpEd//A0cazHWt//vX3U5JJSAzHknJlWfFT5rx82a1YcLb9SrLtSleb1Swnk3oqq2Jh+dLQYKQFCCZW+3yCv5alMuKhv72dANCZzlDDxWALhT9o2DDmBNLew22r5pQ8CRDOXQhfOvbWK2NMZ+ff2HMwMqJvAUB3akxyUtPeJBIRr9vX1OrrvEG+zhtU90nTaSLiRCT+m1dOgofEoKrcIAKAFGPMkETBJokcksghC4KZMWYASBmUjh3PosaRNkbwggAwgXMCIGRLkmJKewiyZJOSVj6eAsDg9RqAd+rSBlDa01FitWRJOSaBwcQZzLJsB0qs6T3CtGkp1B3payovt2dLkkIGwTAMWCRJQXmF/Z6YaWk49v3zSlx2m0WOjWoUG9VIsVlkzJ01gyYolePCA3AC4CzIL3I4HPpQQh8dSqZGHQ6HPqMor4gyMN4JnjBNtTl5jpWz3G7RZcuWXbYseZbbLRY7c1dmYrwTMuCTCBgAENf1nvebWppETUsBgG4yCTFN77475n+Hib0jVZX7Ftw7jbXtOyjNv8zwN4HW863sGMmqAAAAAElFTkSuQmCC",
+  "Necromancer": "data:image/png;base64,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",
+  "Mesmer": "data:image/png;base64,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",
+  "Elementalist": "data:image/png;base64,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",
+  "Assassin": "data:image/png;base64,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",
+  "Ritualist": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAEcElEQVR42u2VbUxTZxTH/+e5t1RAYAU6IEqmSEWZL4wibJRZzNSB84til2zqFueHLZkzG8TEvShT4xwuZC7L5rZk0bnsS9lkHwyizKwXh5lDNFStMMoEIrGjvFQFWsrtPfsA1aqLm9/8wC+5yT333nPO89z8z/8BppjiUYf+JeYHfl8Jgss2kZddw9gF/s+cB7+/bxGAzSbZ7XZJEgIyCBIweREkIWCz2yXYbNL/qnUbs1kHmy3qnqdCCAFxJ44D8CSSpz0L47QiAPMBxAKAAMDMNHl7h5ISPcxmXTiUb285Gcnwdn0Ns7kMq1eH4HAIqbFRDWkakJlallP83Ian5mUXzEhNTTMkJkFlDR5vH/de9/S2trnOtJ9qOERE9YKItaVLZRQXazh7VofAwFFMF5sBeCJ3TACgL13ag+L83SK8TBl55tc3Nn35Sx23Dfv4b2buY+ZLIX/oXPBW6AIHWRnzcU2vmytqjrBpw9o6ACYRLrhsSZW80uKO7CEBgLXSKncr3drM/Ny0gry8d92tf/zIjyfmr//gvfrPP9w7OzczG/2BYbS0u3BSOcWqLIsh3xA1OX5lf0glfXwc5uYsYnNhoWkoWnq5q/WcA7NnpppXrvhu7NZI9egV92lYrTK6uzUZABQomiBCd33D4TWlq7ZJb73jMBoM8dVvb49q7LiEoz/XDl9su1LnPN/csTA3r2K/xaJXmVFz/FjwsrP1QE5ObtYM05zStGVF+sKtbyT5gsGTUVG68ViDYay/znFEEEFTFO1uIdonVJa6puTQ0U4X/zbkUV+q3jsiLIu2A0gBgPjlli1Huly8x3d1fHXv+fFNToXjl1u2TJaYqV+2ZK/lk52BN11n1FcbfmLdisJ9YZVHiuYuNAABLYTRUAggQkpUNK6HJQvgtN+Het0NMDOKJTGRMEmMkCGEBBICJOgeuUbOSSWE2E2alhKbvXlf1eWr7r/6kxINca+Ul+trm5vQ1nBqeLDzal3HBWdnes7C8qd3VEQBhOY91cGei5cOmBYvmmswzVmVtsKqn5WRgYaPP72h0+mC0Y8lxJ/eUZUpAoFrGrMAoE02tMrYpajJL76wPz1zzrYLBw8ugCFhVs6m12qyNtqiR+NiIN0aAfUNQuu6xuriLAIIsrOdRUY6hYyJEPGxPL3/Jjm//X7A+cVXpTAaQ/PXrWm5/mfn+77aEx/BapWhKCpF2o9cUtSjBgKHhePcTgDQYnTmrPXrPjOtWmmRcxfAn5QAxEbj5nhQA4AEnV7QyCimeX0I/H4eV46dON71Q+1WAbgZAFvzqiS9vix0sikz3INuD/7z5jSM0TcwjpYh26bC4RCkNKoMBuY9sdZkeWZjiimzICbFmBadZAAD8PcPst/T1+tp72hyOxyH0e2tF0S4b/AZm6E0ewAQ3WVtGX5CjSsYaW0kSIPGYfeNA5AO4/REAIB3eABAD4ARAqAxExERIqVUUqKH16uhpWX8oczbZrdLE75KCP8WAYJ4SPN+JI6nKaZ4tPgHhxXUHIvPzKYAAAAASUVORK5CYII="
+};
+function profIcon(prof) {
+  const src = PROF_ICONS[prof];
+  return src ? `<img class="prof" src="${src}" alt="${prof}" title="${prof}">` : '';
+}
+
+// Material icons (fetched from the Guild Wars Wiki when the page loads)
+const MAT_ICONS = {
+  "Iron Ingot": "https://wiki.guildwars.com/images/0/0a/Iron_Ingot.png",
+  "Wood Plank": "https://wiki.guildwars.com/images/9/9f/Wood_Plank.png",
+  "Steel Ingot": "https://wiki.guildwars.com/images/b/bd/Steel_Ingot.png",
+  "Bone": "https://wiki.guildwars.com/images/2/2c/Bone.png",
+  "Granite Slab": "https://wiki.guildwars.com/images/3/37/Granite_Slab.png",
+  "Chitin Fragment": "https://wiki.guildwars.com/images/3/34/Chitin_Fragment.png",
+  "Pile of Glittering Dust": "https://wiki.guildwars.com/images/6/62/Pile_of_Glittering_Dust.png",
+  "Tanned Hide Square": "https://wiki.guildwars.com/images/0/00/Tanned_Hide_Square.png",
+  "Plant Fiber": "https://wiki.guildwars.com/images/6/6f/Plant_Fiber.png",
+  "Feather": "https://wiki.guildwars.com/images/3/33/Feather.png",
+  "Scale": "https://wiki.guildwars.com/images/4/4a/Scale.png",
+  "Roll of Parchment": "https://wiki.guildwars.com/images/c/ce/Roll_of_Parchment.png"
+};
+function matIcon(name) {
+  const src = MAT_ICONS[name];
+  return src ? `<img class="mat-ic" src="${src}" alt="" title="${name}">` : '';
+}
+
+// cls, item, type, requirement, base cost (platinum), materials(each)
+const DATA = [
+["Warrior","Cleaver","Axe","9 Axe Mastery",10,[["Iron Ingot",50],["Wood Plank",10],["Steel Ingot",5]]],
+["Warrior","Katana","Sword","9 Swordsmanship",10,[["Iron Ingot",40],["Steel Ingot",6]]],
+["Warrior","Bludgeoner","Hammer","9 Hammer Mastery",10,[["Iron Ingot",30],["Wood Plank",25],["Steel Ingot",5]]],
+["Warrior","Bronze Shield (Strength)","Shield","9 Strength",5,[["Iron Ingot",40],["Steel Ingot",3]]],
+["Warrior","Bronze Shield (Tactics)","Shield","9 Tactics",5,[["Iron Ingot",40],["Steel Ingot",3]]],
+["Ranger","Longbow","Bow","9 Marksmanship",10,[["Wood Plank",100],["Feather",50]]],
+["Ranger","Shortbow","Bow","9 Marksmanship",10,[["Wood Plank",100],["Plant Fiber",50]]],
+["Monk","Divine Symbol","Focus item","9 Divine Favor",5,[["Wood Plank",100],["Tanned Hide Square",30]]],
+["Monk","Hallowed Idol","Focus item","9 Smiting Prayers",5,[["Granite Slab",150],["Chitin Fragment",50]]],
+["Monk","Holy Rod","Wand","9 Divine Favor",5,[["Iron Ingot",40],["Feather",6]]],
+["Monk","Healing Ankh","Focus item","9 Healing Prayers",5,[["Granite Slab",150],["Chitin Fragment",50]]],
+["Monk","Healing Rod","Wand","9 Divine Favor",5,[["Iron Ingot",40],["Pile of Glittering Dust",6]]],
+["Monk","Protective Icon","Focus item","9 Protection Prayers",5,[["Pile of Glittering Dust",150],["Granite Slab",50]]],
+["Monk","Protective Rod","Wand","9 Divine Favor",5,[["Iron Ingot",40],["Chitin Fragment",6]]],
+["Monk","Smiting Rod","Wand","9 Smiting Prayers",5,[["Iron Ingot",40],["Pile of Glittering Dust",6]]],
+["Mesmer","Gazing Scepter","Wand","9 Domination Magic",5,[["Iron Ingot",40],["Plant Fiber",6]]],
+["Mesmer","Hypnotic Scepter","Wand","9 Illusion Magic",5,[["Chitin Fragment",40],["Iron Ingot",6]]],
+["Mesmer","Inscribed Chakram","Focus item","9 Domination Magic",5,[["Iron Ingot",40],["Steel Ingot",6]]],
+["Mesmer","Jeweled Chakram","Focus item","9 Illusion Magic",5,[["Iron Ingot",40],["Steel Ingot",6]]],
+["Mesmer","Jeweled Chalice","Focus item","9 Inspiration Magic",5,[["Pile of Glittering Dust",150],["Granite Slab",50]]],
+["Necromancer","Bleached Skull","Focus item","9 Death Magic",5,[["Bone",150],["Scale",30]]],
+["Necromancer","Bone Idol","Focus item","9 Curses",5,[["Bone",150],["Scale",30]]],
+["Necromancer","Bone Spiral Rod","Wand","9 Death Magic",5,[["Bone",40],["Plant Fiber",6]]],
+["Necromancer","Idol","Focus item","9 Blood Magic",5,[["Granite Slab",150],["Chitin Fragment",50]]],
+["Necromancer","Pronged Rod","Wand","9 Blood Magic",5,[["Iron Ingot",40],["Wood Plank",6]]],
+["Necromancer","Wailing Wand","Wand","9 Curses",5,[["Wood Plank",40],["Plant Fiber",6]]],
+["Elementalist","Air Wand","Wand","9 Air Magic",5,[["Pile of Glittering Dust",40],["Iron Ingot",6]]],
+["Elementalist","Earth Scroll","Focus item","9 Earth Magic",5,[["Roll of Parchment",10],["Wood Plank",30]]],
+["Elementalist","Earth Wand","Wand","9 Earth Magic",5,[["Iron Ingot",40],["Pile of Glittering Dust",6]]],
+["Elementalist","Fire Wand","Wand","9 Fire Magic",5,[["Iron Ingot",40],["Scale",6]]],
+["Elementalist","Flame Artifact","Focus item","9 Fire Magic",5,[["Pile of Glittering Dust",150],["Granite Slab",50]]],
+["Elementalist","Frost Artifact","Focus item","9 Water Magic",5,[["Pile of Glittering Dust",150],["Granite Slab",50]]],
+["Elementalist","Storm Artifact","Focus item","9 Air Magic",5,[["Pile of Glittering Dust",150],["Granite Slab",50]]],
+["Elementalist","Water Wand","Wand","9 Water Magic",5,[["Iron Ingot",40],["Pile of Glittering Dust",6]]],
+["Assassin","Sai","Daggers","9 Dagger Mastery",10,[["Iron Ingot",40],["Steel Ingot",6]]],
+["Ritualist","Ceremonial Cauldron","Focus item","9 Spawning Power",5,[["Iron Ingot",40],["Steel Ingot",6]]],
+["Ritualist","Channeling Focus","Focus item","9 Channeling Magic",5,[["Tanned Hide Square",150],["Pile of Glittering Dust",50]]],
+["Ritualist","Communing Focus","Focus item","9 Communing",5,[["Tanned Hide Square",150],["Pile of Glittering Dust",50]]],
+["Ritualist","Restoration Focus","Focus item","9 Restoration Magic",5,[["Pile of Glittering Dust",150],["Granite Slab",50]]],
+["Ritualist","Ritualist Cane","Wand","9 Channeling Magic",5,[["Bone",40],["Pile of Glittering Dust",6]]],
+["Ritualist","Ritualist Scepter","Wand","9 Spawning Power",5,[["Bone",40],["Plant Fiber",6]]],
+["Ritualist","Ritualist Wand","Wand","9 Communing",5,[["Bone",40],["Tanned Hide Square",6]]]
+];
+
+// Material trader metadata: Kamadan model-id key + trade unit size.
+// Common materials are quoted per 10; rare materials (Steel Ingot, Roll of Parchment) per 1.
+const MAT_META = {
+  "Iron Ingot":              { id: "0b03b4", per: 10 },
+  "Wood Plank":              { id: "0b03b2", per: 10 },
+  "Steel Ingot":             { id: "0b03b5", per: 1  },
+  "Bone":                    { id: "0b0399", per: 10 },
+  "Granite Slab":            { id: "0b03bb", per: 10 },
+  "Chitin Fragment":         { id: "0b03ba", per: 10 },
+  "Pile of Glittering Dust": { id: "0b03a1", per: 10 },
+  "Tanned Hide Square":      { id: "0b03ac", per: 10 },
+  "Plant Fiber":             { id: "0b03a6", per: 10 },
+  "Feather":                 { id: "0b03a5", per: 10 },
+  "Scale":                   { id: "0b03b9", per: 10 },
+  "Roll of Parchment":       { id: "0b03b7", per: 1  }
+};
+
+// Snapshot of per-UNIT gold prices (Kamadan buy price / trade unit),
+// captured 24 Jul 2026. Used as a fallback if the live feed can't be reached.
+const PRICES = {
+  "Iron Ingot": 29,
+  "Wood Plank": 10,
+  "Steel Ingot": 260,
+  "Bone": 21,
+  "Granite Slab": 46,
+  "Chitin Fragment": 10,
+  "Pile of Glittering Dust": 13,
+  "Tanned Hide Square": 18,
+  "Plant Fiber": 55,
+  "Feather": 49,
+  "Scale": 49,
+  "Roll of Parchment": 170
+};
+
+const attrOf = req => String(req).replace(/^\s*\d+\s*/, '');   // "9 Divine Favor" -> "Divine Favor"
+const platOf = gold => (gold / 1000).toFixed(2);               // gold -> platinum string
+
+const tbody = document.getElementById('tbody');
+DATA.forEach((row, i) => {
+  const [cls, item, type, req, base, mats] = row;
+  const matNames = mats.map(m => m[1] + ' ' + m[0]).join(', ');
+  const matStr = mats.map(m => matIcon(m[0]) + m[1] + ' ' + m[0]).join(', ');
+  const tr = document.createElement('tr');
+  tr.dataset.idx = i;
+  tr.dataset.search = (cls + ' ' + item + ' ' + type + ' ' + req + ' ' + matNames).toLowerCase();
+  const rq = String(req).match(/^(\d+)\s*(.*)$/);
+  const reqNum = rq ? rq[1] : '';
+  const reqAttr = rq ? rq[2] : req;
+  tr.innerHTML = `
+    <td>${item}</td>
+    <td class="type">${type}</td>
+    <td class="req">${reqAttr} ${reqNum}${profIcon(cls)}</td>
+    <td class="mats">${matStr}</td>
+    <td class="gold">${base} ${platImg()}</td>
+    <td class="qty"><input type="number" min="0" step="1" value="0" data-idx="${i}" /></td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// ---- Sorting ----
+let sortCol = null;
+let sortDir = 1;
+
+function sortKey(idx, col) {
+  const entry = DATA[idx];
+  if (col === 3) {
+    const m = String(entry[3]).match(/^(\d+)\s*(.*)$/);
+    return m ? [parseInt(m[1], 10), m[2].toLowerCase()] : [0, String(entry[3]).toLowerCase()];
+  }
+  if (col === 4) return entry[5].map(m => m[1] + ' ' + m[0]).join(', ').toLowerCase();
+  if (col === 5) return entry[4];
+  if (col === 6) {
+    const inp = document.querySelector(`#tbody input[data-idx="${idx}"]`);
+    return parseInt(inp && inp.value, 10) || 0;
+  }
+  return String(entry[col]).toLowerCase();
+}
+
+function compare(a, b) {
+  const ka = sortKey(parseInt(a.dataset.idx, 10), sortCol);
+  const kb = sortKey(parseInt(b.dataset.idx, 10), sortCol);
+  let res;
+  if (Array.isArray(ka)) res = ka[0] - kb[0] || (ka[1] < kb[1] ? -1 : ka[1] > kb[1] ? 1 : 0);
+  else if (typeof ka === 'number') res = ka - kb;
+  else res = ka < kb ? -1 : ka > kb ? 1 : 0;
+  return res * sortDir;
+}
+
+function applySort() {
+  if (sortCol === null) return;
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  rows.sort(compare);
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+function updateArrows() {
+  document.querySelectorAll('thead th.sortable').forEach(th => {
+    const old = th.querySelector('.arrow');
+    if (old) old.remove();
+    if (parseInt(th.dataset.sort, 10) === sortCol) {
+      const span = document.createElement('span');
+      span.className = 'arrow';
+      span.textContent = sortDir === 1 ? '▲' : '▼';
+      th.appendChild(span);
+    }
+  });
+}
+
+document.querySelectorAll('thead th.sortable').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = parseInt(th.dataset.sort, 10);
+    if (sortCol === col) sortDir = -sortDir;
+    else { sortCol = col; sortDir = 1; }
+    applySort();
+    updateArrows();
+  });
+});
+
+// ---- Totals / shopping list ----
+function recalc() {
+  let basePlatinum = 0;   // crafting fees, in platinum
+  let matGold = 0;        // material cost, in gold
+  const matTotals = {};
+  const items = [];
+
+  document.querySelectorAll('#tbody input').forEach(input => {
+    const qty = parseInt(input.value, 10) || 0;
+    if (qty <= 0) return;
+    const [cls, item, type, req, base, mats] = DATA[parseInt(input.dataset.idx, 10)];
+    basePlatinum += base * qty;
+    items.push({ item, attr: attrOf(req), qty });
+    mats.forEach(([name, n]) => { matTotals[name] = (matTotals[name] || 0) + n * qty; });
+  });
+
+  Object.keys(matTotals).forEach(name => {
+    matGold += matTotals[name] * (PRICES[name] || 0);
+  });
+
+  const totalGold = matGold + basePlatinum * 1000;
+
+  // Total cost card
+  document.getElementById('totalCost').innerHTML = platImg() + ' ' + platOf(totalGold);
+  document.getElementById('totalCostBreakdown').textContent = totalGold > 0
+    ? `${basePlatinum} plat base + ${platOf(matGold)} plat materials  (${totalGold.toLocaleString()} gold)`
+    : '';
+
+  // Items in this order (with attribute)
+  const itemEl = document.getElementById('totalItems');
+  if (items.length === 0) {
+    itemEl.textContent = 'None selected';
+  } else {
+    items.sort((a, b) => a.attr.localeCompare(b.attr) || a.item.localeCompare(b.item));
+    itemEl.innerHTML = items.map(it =>
+      `<div class="row"><span class="name">${it.item} <span class="attr">(${it.attr})</span></span><span class="num">×${it.qty}</span></div>`
+    ).join('');
+  }
+
+  // Total materials (qty + platinum cost)
+  const names = Object.keys(matTotals).sort();
+  const matEl = document.getElementById('totalMats');
+  if (names.length === 0) {
+    matEl.textContent = 'None selected';
+  } else {
+    matEl.innerHTML = names.map(n => {
+      const qty = matTotals[n];
+      const cost = qty * (PRICES[n] || 0);
+      const priceStr = PRICES[n] != null
+        ? `${platOf(cost)} ${platImg()}`
+        : '<span class="attr">n/a</span>';
+      return `<div class="row"><span class="name">${matIcon(n)}${n}</span><span class="num">${qty.toLocaleString()}</span><span class="price">${priceStr}</span></div>`;
+    }).join('');
+  }
+}
+
+tbody.addEventListener('input', () => {
+  recalc();
+  if (sortCol === 6) applySort();
+});
+
+document.getElementById('filter').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('#tbody tr').forEach(tr => {
+    tr.style.display = tr.dataset.search.includes(q) ? '' : 'none';
+  });
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.querySelectorAll('#tbody input').forEach(i => i.value = 0);
+  recalc();
+});
+
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.addEventListener('click', () => {
+  const dark = document.body.classList.toggle('dark');
+  themeBtn.textContent = dark ? 'Light mode' : 'Dark mode';
+});
+
+function copyIGN() {
+  const el = document.getElementById('ignCopy');
+  const done = () => { if (el) { el.textContent = 'copied!'; setTimeout(() => el.textContent = 'copy /w', 1500); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText('/w Yen Odah').then(done).catch(() => {});
+  }
+}
+
+// ---- Live prices from Kamadan (falls back to the snapshot above) ----
+const SNAPSHOT_TS = 1784890864; // instant the embedded fallback prices were captured (Unix seconds)
+const statusEl = document.getElementById('priceStatus');
+const REFRESH_LINK = ' – <span class="refresh" onclick="loadLivePrices()">(Click to refresh)</span>';
+function setStatus(text, withRefresh) { statusEl.innerHTML = text + (withRefresh ? REFRESH_LINK : ''); }
+function fmtStamp(d) {
+  const date = d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return date + ', ' + time;
+}
+
+// Prices are fetched once when the file opens. The Kamadan API doesn't send
+// CORS headers, so a direct browser fetch usually only works when the page is
+// served from that domain; opened as a local file we fall back to public CORS
+// proxies, then to the snapshot above.
+const QUOTES_URL = 'https://kamadan.gwtoolbox.com/trader_quotes';
+const SOURCES = [
+  QUOTES_URL,
+  'https://api.allorigins.win/raw?url=' + encodeURIComponent(QUOTES_URL),
+  'https://corsproxy.io/?url=' + encodeURIComponent(QUOTES_URL)
+];
+
+function applyQuotes(data) {
+  const buy = data.buy || {};
+  let updated = 0;
+  Object.keys(MAT_META).forEach(name => {
+    const meta = MAT_META[name];
+    const q = buy[meta.id];
+    if (q && typeof q.p === 'number') { PRICES[name] = q.p / meta.per; updated++; }
+  });
+  recalc();
+  setStatus(`Material prices: <b>live</b> material trader buy price, fetched ${fmtStamp(new Date())}`, true);
+}
+
+let refreshing = false;
+async function loadLivePrices() {
+  if (refreshing) return;
+  refreshing = true;
+  setStatus('Material prices: refreshing…', false);
+  for (const url of SOURCES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!r.ok) continue;
+      const data = await r.json();
+      if (data && data.buy) { applyQuotes(data); refreshing = false; return; }
+    } catch (e) { /* try the next source */ }
+  }
+  setStatus(`Material prices: material trader buy price, fetched ${fmtStamp(new Date())}`, true);
+  refreshing = false;
+}
+
+setStatus(`Material prices: material trader buy price — fetching…`, false);
+recalc();
+loadLivePrices();
+</script>
+</body>
+</html>
