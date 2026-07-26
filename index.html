@@ -143,6 +143,33 @@
   footer a { color: var(--accent); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
   #priceStatus { font-size: 12px; color: var(--text-secondary); margin: 0 0 12px; }
+
+  /* Qty +/- steppers: hidden by default, shown only on phones */
+  .qstep { display: none; }
+
+  /* ---- Mobile (portrait phones) — desktop/landscape unaffected ---- */
+  @media (max-width: 560px) {
+    body { padding: 1rem 0.6rem; }
+    h1 { font-size: 24px; }
+    table { table-layout: auto; font-size: 12px; }
+    thead th { width: auto !important; padding: 8px 5px; }
+    tbody td { padding: 7px 5px; }
+    /* hide the two widest, secondary columns on phones */
+    th.col-type, td.type, th.col-mats, td.mats { display: none; }
+    /* let the requirement wrap instead of bleeding into the next column */
+    td.req { white-space: normal; }
+    /* 16px inputs prevent iOS zoom-on-focus */
+    #filter { font-size: 16px; }
+    .qty { white-space: nowrap; }
+    .qstep {
+      display: inline-block; width: 30px; height: 34px; padding: 0;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface-1); color: var(--text-primary);
+      font-size: 18px; line-height: 1; vertical-align: middle; cursor: pointer;
+    }
+    .qstep:active { background: var(--surface-0); }
+    .qty input { width: 40px; height: 34px; font-size: 16px; margin: 0 3px; vertical-align: middle; }
+  }
   .credits {
     margin-top: 1.5rem; padding: 1rem 1.1rem;
     border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
@@ -197,9 +224,9 @@
       <thead>
         <tr>
           <th class="sortable" data-sort="1" style="width:20%">Item</th>
-          <th class="sortable" data-sort="2" style="width:12%">Type</th>
+          <th class="sortable col-type" data-sort="2" style="width:12%">Type</th>
           <th class="sortable" data-sort="3" style="width:22%">Requirement</th>
-          <th class="sortable" data-sort="4" style="width:26%">Materials (each)</th>
+          <th class="sortable col-mats" data-sort="4" style="width:26%">Materials (each)</th>
           <th class="sortable gold" data-sort="5" style="width:9%">Base</th>
           <th class="sortable qty" data-sort="6" style="width:11%">Qty</th>
         </tr>
@@ -427,7 +454,7 @@ DATA.forEach((row, i) => {
     <td class="req">${reqAttr} ${reqNum}${profIcon(cls)}</td>
     <td class="mats">${matStr}</td>
     <td class="gold">${base} ${platImg()}</td>
-    <td class="qty"><input type="number" min="0" step="1" value="0" data-idx="${i}" /></td>
+    <td class="qty"><button type="button" class="qstep qminus" aria-label="Decrease quantity">−</button><input type="number" min="0" step="1" value="0" data-idx="${i}" /><button type="button" class="qstep qplus" aria-label="Increase quantity">+</button></td>
   `;
   tbody.appendChild(tr);
 });
@@ -550,6 +577,17 @@ function recalc() {
 tbody.addEventListener('input', () => {
   recalc();
   if (sortCol === 6) applySort();
+});
+
+// Mobile qty +/- steppers (buttons only visible on phones)
+tbody.addEventListener('click', (e) => {
+  const btn = e.target.closest('.qstep');
+  if (!btn) return;
+  const input = btn.parentNode.querySelector('input');
+  let v = (parseInt(input.value, 10) || 0) + (btn.classList.contains('qplus') ? 1 : -1);
+  if (v < 0) v = 0;
+  input.value = v;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 const filterInput = document.getElementById('filter');
